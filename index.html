@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MMCD Prototype Simulation</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: #131a2a;
+            --border-color: #2a3b5c;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-blue: #00f0ff;
+            --accent-red: #ff3366;
+            --target-1: #00ffff;
+            --target-2: #ff00ff;
+            --target-3: #ffff00;
+            --target-4: #00ff00;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background-color: #0f1523;
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            background: #080c14;
+            padding: 5px;
+            border-radius: 6px;
+            border: 1px solid #1a253a;
+        }
+
+        .mode-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        .mode-btn.active {
+            background: var(--panel-bg);
+            color: var(--accent-blue);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+            border: 1px solid var(--accent-blue);
+        }
+
+        /* Main Content */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Panels */
+        .panel {
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            width: 320px;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-right {
+            border-right: none;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        /* Controls */
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-val {
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--accent-blue);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #2a3b5c;
+            border-radius: 2px;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px;
+            background: #080c14;
+            border: 1px solid #1a253a;
+            color: var(--text-muted);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .action-btn {
+            background: var(--accent-blue);
+            color: #000;
+            border: none;
+            padding: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-top: 10px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        }
+
+        .action-btn:hover {
+            opacity: 0.8;
+        }
+
+        .action-btn.secondary {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+        }
+        
+        .action-btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Simulation Area */
+        .sim-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #111827 0%, #080b12 100%);
+        }
+
+        .view-toggles {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            display: flex;
+            gap: 5px;
+            background: rgba(11, 15, 25, 0.8);
+            padding: 5px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(5px);
+        }
+
+        .view-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .view-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        canvas {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* HUD Overlay */
+        .hud-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .cnn-meters {
+            display: flex;
+            gap: 15px;
+        }
+
+        .cnn-meter {
+            background: rgba(11, 15, 25, 0.8);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 6px;
+            min-width: 120px;
+            backdrop-filter: blur(5px);
+        }
+
+        .cnn-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cnn-bar-bg {
+            height: 6px;
+            background: #1a253a;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .cnn-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-blue);
+            transition: width 0.1s, background-color 0.3s;
+        }
+
+        /* Stats Panel */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(42, 59, 92, 0.5);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            text-align: right;
+        }
+        
+        .stat-value.highlight {
+            color: var(--accent-blue);
+        }
+
+        .multi-mode-controls {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .target-instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1.2rem;
+            pointer-events: none;
+            display: none;
+            text-align: center;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        
+        .badge-t1 { background: rgba(0, 255, 255, 0.2); color: #00ffff; border: 1px solid rgba(0, 255, 255, 0.5); }
+        .badge-t2 { background: rgba(255, 0, 255, 0.2); color: #ff00ff; border: 1px solid rgba(255, 0, 255, 0.5); }
+        .badge-t3 { background: rgba(255, 255, 0, 0.2); color: #ffff00; border: 1px solid rgba(255, 255, 0, 0.5); }
+        .badge-t4 { background: rgba(0, 255, 0, 0.2); color: #00ff00; border: 1px solid rgba(0, 255, 0, 0.5); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">MMCD Simulation Engine</div>
+        <div class="mode-selector">
+            <button class="mode-btn active" id="mode-single" onclick="setMode('single')">Single Target</button>
+            <button class="mode-btn" id="mode-multi" onclick="setMode('multi')">Multi Target</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Controls Panel -->
+        <div class="panel">
+            <div class="panel-title">Mission Parameters</div>
+            
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Engagement Range</span>
+                    <span id="range-val" class="control-val">300 m</span>
+                </div>
+                <input type="range" id="range-input" min="150" max="450" value="300" step="10" oninput="updateControls()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Altitude</span>
+                    <span id="alt-val" class="control-val">65 m</span>
+                </div>
+                <input type="range" id="alt-input" min="30" max="100" value="65" step="5" oninput="updateControls()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Standoff Burst Distance</span>
+                    <span id="standoff-val" class="control-val">60 %</span>
+                </div>
+                <input type="range" id="standoff-input" min="30" max="80" value="60" step="1" oninput="updateControls()">
+            </div>
+            
+            <div class="control-group">
+                <div class="control-label"><span>Clutter Environment</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="setClutter(this, 'clear')">Clear</button>
+                    <button class="toggle-btn" onclick="setClutter(this, 'haze')">Haze</button>
+                    <button class="toggle-btn" onclick="setClutter(this, 'fog')">Fog</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label"><span>Decoy Presence</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="setDecoy(this, false)">OFF</button>
+                    <button class="toggle-btn" onclick="setDecoy(this, true)">ON</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Sim Speed</span>
+                    <span id="speed-val" class="control-val">1.0x</span>
+                </div>
+                <input type="range" id="speed-input" min="0.5" max="5" value="1" step="0.5" oninput="updateControls()">
+            </div>
+
+            <!-- Multi Target Specific Controls -->
+            <div class="multi-mode-controls" id="multi-controls">
+                <div class="panel-title" style="border:none; margin-bottom:5px;">Multi-Target Strategy</div>
+                <div class="toggle-group" style="margin-bottom: 15px;">
+                    <button class="toggle-btn active" id="submode-indep" onclick="setSubMode('independent')">Independent</button>
+                    <button class="toggle-btn" id="submode-smart" onclick="setSubMode('smart')">Smart Assign</button>
+                </div>
+                <button class="action-btn secondary" onclick="clearTargets()">Clear Targets</button>
+            </div>
+
+            <div style="flex-grow: 1;"></div>
+            
+            <button class="action-btn" id="launch-btn" onclick="startSimulation()">Launch Simulation</button>
+            <button class="action-btn secondary" onclick="resetSimulation()">Reset</button>
+
+        </div>
+
+        <!-- Center Canvas -->
+        <div class="sim-area">
+            <div class="view-toggles">
+                <button class="view-btn active" id="view-top" onclick="setView('top')">Top-Down View</button>
+                <button class="view-btn" id="view-side" onclick="setView('side')">Side View</button>
+            </div>
+            
+            <div id="target-instructions" class="target-instructions">Click to place up to 4 targets</div>
+
+            <canvas id="simCanvas"></canvas>
+            
+            <div class="hud-overlay">
+                <div class="cnn-meters" id="cnn-container">
+                    <!-- Dynamic CNN meters go here -->
+                </div>
+                
+                <div style="text-align: right; pointer-events: auto;">
+                    <div style="background: rgba(11, 15, 25, 0.8); border: 1px solid var(--border-color); padding: 10px; border-radius: 6px; backdrop-filter: blur(5px);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px;">TIME T-PLUS</div>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: var(--accent-blue); font-variant-numeric: tabular-nums;" id="sim-time">00.00 s</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Stats Panel -->
+        <div class="panel panel-right">
+            <div class="panel-title">Mission Telemetry</div>
+            
+            <div class="stat-row">
+                <div class="stat-label">Mode</div>
+                <div class="stat-value" id="stat-mode">Single Target</div>
+            </div>
+            <div class="stat-row" id="stat-row-strategy" style="display:none;">
+                <div class="stat-label">Strategy</div>
+                <div class="stat-value" id="stat-strategy">-</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Targets Engaged</div>
+                <div class="stat-value" id="stat-targets">1</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Sub-missiles / Target</div>
+                <div class="stat-value" id="stat-submissiles">6</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Sorties Required</div>
+                <div class="stat-value highlight" id="stat-sorties">1</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Simultaneous Impact</div>
+                <div class="stat-value highlight" id="stat-simultaneous">Yes</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Coverage Area</div>
+                <div class="stat-value" id="stat-area">~76,450 m²</div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-label">Area vs Single Warhead</div>
+                <div class="stat-value highlight" id="stat-multiplier">+340%</div>
+            </div>
+            
+            <div class="panel-title" style="margin-top: 20px;">Target Distance Matrix</div>
+            <div id="distance-matrix" style="font-size: 0.8rem; color: var(--text-muted);">
+                Single Target Engaged
+            </div>
+            
+            <div class="panel-title" style="margin-top: 20px;">Status Log</div>
+            <div id="status-log" style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 5px; height: 150px; overflow-y: auto; background: #080c14; padding: 10px; border-radius: 4px; border: 1px solid #1a253a;">
+                <div>> System Initialized.</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Core Application State ---
+        const State = {
+            mode: 'single', // 'single' or 'multi'
+            subMode: 'independent', // 'independent' or 'smart'
+            view: 'top', // 'top' or 'side'
+            isRunning: false,
+            simTime: 0,
+            lastFrameTime: 0,
+            
+            // Parameters
+            params: {
+                range: 300,
+                altitude: 65,
+                standoffPct: 0.6,
+                clutterMod: 1.0, // 1.0 clear, 0.8 haze, 0.5 fog
+                decoyOn: false,
+                speed: 1.0
+            },
+            
+            // Entities
+            targets: [],
+            motherMissiles: [],
+            subMissiles: [],
+            impactRings: []
+        };
+
+        const targetColors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00'];
+
+        // --- Canvas Setup ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Logical simulation bounds (meters)
+        let simWidth = 800;
+        let simHeight = 800;
+        
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            simWidth = rect.width;
+            simHeight = rect.height;
+            drawStatic(); // Initial draw
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- UI Interactions ---
+        function setMode(mode) {
+            State.mode = mode;
+            document.getElementById('mode-single').classList.toggle('active', mode === 'single');
+            document.getElementById('mode-multi').classList.toggle('active', mode === 'multi');
+            
+            document.getElementById('multi-controls').style.display = mode === 'multi' ? 'block' : 'none';
+            document.getElementById('stat-row-strategy').style.display = mode === 'multi' ? 'flex' : 'none';
+            document.getElementById('target-instructions').style.display = (mode === 'multi' && !State.isRunning) ? 'block' : 'none';
+            
+            resetSimulation();
+            updateStatsUI();
+        }
+
+        function setSubMode(subMode) {
+            State.subMode = subMode;
+            document.getElementById('submode-indep').classList.toggle('active', subMode === 'independent');
+            document.getElementById('submode-smart').classList.toggle('active', subMode === 'smart');
+            updateStatsUI();
+        }
+
+        function setView(view) {
+            State.view = view;
+            document.getElementById('view-top').classList.toggle('active', view === 'top');
+            document.getElementById('view-side').classList.toggle('active', view === 'side');
+            
+            if (!State.isRunning) drawStatic();
+        }
+
+        function updateControls() {
+            State.params.range = parseInt(document.getElementById('range-input').value);
+            State.params.altitude = parseInt(document.getElementById('alt-input').value);
+            State.params.standoffPct = parseInt(document.getElementById('standoff-input').value) / 100;
+            State.params.speed = parseFloat(document.getElementById('speed-input').value);
+            
+            document.getElementById('range-val').innerText = State.params.range + ' m';
+            document.getElementById('alt-val').innerText = State.params.altitude + ' m';
+            document.getElementById('standoff-val').innerText = parseInt(State.params.standoffPct * 100) + ' %';
+            document.getElementById('speed-val').innerText = State.params.speed.toFixed(1) + 'x';
+            
+            if (State.mode === 'single' && !State.isRunning) {
+                // Update target position based on range
+                State.targets = [{
+                    id: 1, 
+                    x: simWidth / 2, 
+                    y: simHeight - 50 - State.params.range,
+                    z: 0,
+                    color: targetColors[0],
+                    confidence: 0
+                }];
+                drawStatic();
+            }
+        }
+
+        function setClutter(btn, type) {
+            Array.from(btn.parentElement.children).forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (type === 'clear') State.params.clutterMod = 1.0;
+            if (type === 'haze') State.params.clutterMod = 0.8;
+            if (type === 'fog') State.params.clutterMod = 0.5;
+        }
+
+        function setDecoy(btn, isOn) {
+            Array.from(btn.parentElement.children).forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            State.params.decoyOn = isOn;
+        }
+
+        function logStatus(msg) {
+            const log = document.getElementById('status-log');
+            const time = `[${State.simTime.toFixed(1)}s]`;
+            log.innerHTML += `<div><span style="color:#2a3b5c">${time}</span> ${msg}</div>`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('status-log').innerHTML = '';
+        }
+
+        // --- Target Management ---
+        canvas.addEventListener('mousedown', (e) => {
+            if (State.mode !== 'multi' || State.isRunning) return;
+            
+            if (State.targets.length >= 4) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Only allow placing targets in top view, upper portion
+            if (State.view !== 'top') {
+                alert("Please switch to Top-Down View to place targets.");
+                return;
+            }
+
+            State.targets.push({
+                id: State.targets.length + 1,
+                x: x,
+                y: y,
+                z: 0,
+                color: targetColors[State.targets.length],
+                confidence: 0
+            });
+            
+            updateStatsUI();
+            updateDistanceMatrix();
+            drawStatic();
+            
+            if(State.targets.length > 0) {
+                 document.getElementById('target-instructions').style.display = 'none';
+            }
+        });
+
+        function clearTargets() {
+            State.targets = [];
+            resetSimulation();
+            document.getElementById('target-instructions').style.display = 'block';
+            updateDistanceMatrix();
+        }
+
+        function updateDistanceMatrix() {
+            const matrix = document.getElementById('distance-matrix');
+            if (State.mode === 'single') {
+                matrix.innerHTML = "Single Target Engaged";
+                return;
+            }
+            if (State.targets.length < 2) {
+                matrix.innerHTML = "Place at least 2 targets.";
+                return;
+            }
+            
+            let html = '';
+            for(let i=0; i<State.targets.length; i++) {
+                for(let j=i+1; j<State.targets.length; j++) {
+                    const dx = State.targets[i].x - State.targets[j].x;
+                    const dy = State.targets[i].y - State.targets[j].y;
+                    const dist = Math.sqrt(dx*dx + dy*dy).toFixed(1);
+                    html += `<div style="display:flex; justify-content:space-between;">
+                        <span>T${i+1} ↔ T${j+1}</span>
+                        <span>${dist} m</span>
+                    </div>`;
+                }
+            }
+            matrix.innerHTML = html;
+        }
+
+        function updateStatsUI() {
+            const isSingle = State.mode === 'single';
+            const targetsCount = isSingle ? 1 : Math.max(1, State.targets.length);
+            
+            document.getElementById('stat-mode').innerText = isSingle ? "Single Target" : "Multi Target";
+            
+            if (!isSingle) {
+                document.getElementById('stat-strategy').innerText = State.subMode === 'independent' ? "Independent Launch" : "Smart Assignment";
+            }
+            
+            document.getElementById('stat-targets').innerText = targetsCount;
+            
+            let subPerTarget = 6;
+            let sorties = 1;
+            
+            if (!isSingle) {
+                if (State.subMode === 'independent') {
+                    subPerTarget = 6;
+                    sorties = targetsCount;
+                } else {
+                    sorties = 1;
+                    if (targetsCount === 1) subPerTarget = 6;
+                    else if (targetsCount === 2) subPerTarget = 3;
+                    else if (targetsCount === 3) subPerTarget = 2;
+                    else if (targetsCount >= 4) subPerTarget = "1-2 (Adp)";
+                }
+            }
+            
+            document.getElementById('stat-submissiles').innerText = subPerTarget;
+            document.getElementById('stat-sorties').innerText = sorties;
+            
+            const areaPerTarget = 76450;
+            document.getElementById('stat-area').innerText = isSingle ? "~76,450 m²" : `~${(areaPerTarget * targetsCount).toLocaleString()} m² (Total)`;
+            
+            const multiplier = isSingle ? "+340%" : `+${340 * targetsCount}%`;
+            document.getElementById('stat-multiplier').innerText = multiplier;
+            
+            // Build CNN UI
+            const cnnContainer = document.getElementById('cnn-container');
+            cnnContainer.innerHTML = '';
+            for(let i=0; i<targetsCount; i++) {
+                const color = targetColors[i];
+                cnnContainer.innerHTML += `
+                    <div class="cnn-meter" style="border-color: ${color}55">
+                        <div class="cnn-label">
+                            <span style="color:${color}; font-weight:bold;">T${i+1} CNN</span>
+                            <span id="cnn-val-${i}">0.00</span>
+                        </div>
+                        <div class="cnn-bar-bg">
+                            <div class="cnn-bar-fill" id="cnn-bar-${i}" style="background: ${color}"></div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Simulation Physics & Math ---
+        
+        function dist2D(p1, p2) {
+            return Math.sqrt((p1.x - p2.x)**2 + (p1.y - p2.y)**2);
+        }
+
+        function createMotherMissile(targetIndex, startX, startY, speed, delay, color, assignedTargets) {
+            return {
+                id: Math.random().toString(36).substr(2, 9),
+                x: startX,
+                y: startY,
+                z: State.params.altitude,
+                startX, startY,
+                vx: 0, vy: 0,
+                speed: speed,
+                delay: delay,
+                state: 'waiting', // waiting -> cruise -> burst -> done
+                assignedTargets: assignedTargets, // array of target indices
+                color: color,
+                path: [], // breadcrumbs
+                burstPoint: null
+            };
+        }
+
+        function createSubMissile(mother, targetIdx, angleOffset) {
+            const target = State.targets[targetIdx];
+            return {
+                id: Math.random().toString(36).substr(2, 9),
+                x: mother.x,
+                y: mother.y,
+                z: mother.z,
+                targetIdx: targetIdx,
+                target: target,
+                vx: Math.cos(angleOffset) * 20, // initial radial burst
+                vy: Math.sin(angleOffset) * 20,
+                vz: 5,
+                speed: mother.speed * 1.5,
+                color: targetColors[targetIdx],
+                path: [],
+                active: true
+            };
+        }
+
+        function resetSimulation() {
+            State.isRunning = false;
+            State.simTime = 0;
+            State.motherMissiles = [];
+            State.subMissiles = [];
+            State.impactRings = [];
+            document.getElementById('sim-time').innerText = "00.00 s";
+            document.getElementById('launch-btn').style.display = 'block';
+            clearLog();
+            
+            if (State.mode === 'single') {
+                updateControls(); // recreates the single target based on range
+            } else {
+                State.targets.forEach(t => t.confidence = 0);
+            }
+            
+            updateStatsUI();
+            drawStatic();
+        }
+
+        function startSimulation() {
+            if (State.mode === 'multi' && State.targets.length === 0) {
+                alert("Please place targets by clicking on the canvas.");
+                return;
+            }
+            
+            document.getElementById('launch-btn').style.display = 'none';
+            document.getElementById('target-instructions').style.display = 'none';
+            clearLog();
+            logStatus("Simulation Initiated");
+            
+            State.isRunning = true;
+            State.simTime = 0;
+            State.lastFrameTime = performance.now();
+            State.motherMissiles = [];
+            State.subMissiles = [];
+            State.impactRings = [];
+            
+            State.targets.forEach(t => t.confidence = 0);
+
+            const launchX = simWidth / 2;
+            const launchY = simHeight - 50;
+            const motherSpeed = 50; // m/s
+            
+            if (State.mode === 'single' || (State.mode === 'multi' && State.subMode === 'independent')) {
+                // Launch one mother per target
+                State.targets.forEach((t, idx) => {
+                    // Staggered launch logic: farther targets launch first so they impact simultaneously
+                    const d = dist2D({x:launchX, y:launchY}, t);
+                    const maxDist = Math.max(...State.targets.map(tg => dist2D({x:launchX, y:launchY}, tg)));
+                    const delay = (maxDist - d) / motherSpeed;
+                    
+                    logStatus(`Missile M${idx+1} prep. Launch delay: ${delay.toFixed(1)}s`);
+                    
+                    const m = createMotherMissile(idx, launchX, launchY, motherSpeed, delay, targetColors[idx], [idx]);
+                    
+                    // Direct heading to target
+                    const angle = Math.atan2(t.y - launchY, t.x - launchX);
+                    m.vx = Math.cos(angle) * motherSpeed;
+                    m.vy = Math.sin(angle) * motherSpeed;
+                    
+                    // Calculate expected burst point based on standoff
+                    const standoffDist = State.params.range * (1 - State.params.standoffPct);
+                    m.burstDist = standoffDist;
+                    
+                    State.motherMissiles.push(m);
+                });
+            } else if (State.mode === 'multi' && State.subMode === 'smart') {
+                // Smart Assignment: one mother missile, path across centroid
+                logStatus("Smart Assignment: Calculating optimal intercept path.");
+                
+                // Find centroid of targets
+                let cx = 0, cy = 0;
+                State.targets.forEach(t => { cx += t.x; cy += t.y; });
+                cx /= State.targets.length;
+                cy /= State.targets.length;
+                
+                const m = createMotherMissile(0, launchX, launchY, motherSpeed, 0, '#ffffff', State.targets.map((_, i) => i));
+                
+                // Heading towards centroid
+                const angle = Math.atan2(cy - launchY, cx - launchX);
+                m.vx = Math.cos(angle) * motherSpeed;
+                m.vy = Math.sin(angle) * motherSpeed;
+                
+                // Burst slightly before centroid
+                const centroidDist = dist2D({x:launchX, y:launchY}, {x:cx, y:cy});
+                m.burstDist = Math.max(50, centroidDist - 100); 
+                
+                State.motherMissiles.push(m);
+            }
+
+            requestAnimationFrame(simLoop);
+        }
+
+        // --- Core Simulation Loop ---
+        function simLoop(timestamp) {
+            if (!State.isRunning) return;
+            
+            const dtRaw = (timestamp - State.lastFrameTime) / 1000; // seconds
+            State.lastFrameTime = timestamp;
+            
+            // Apply speed multiplier, limit max dt to avoid physics blowups
+            const dt = Math.min(dtRaw * State.params.speed, 0.1);
+            State.simTime += dt;
+            
+            updatePhysics(dt);
+            render();
+            
+            document.getElementById('sim-time').innerText = State.simTime.toFixed(2) + " s";
+            updateCNNUI();
+            
+            // Check if simulation is done
+            const allDone = State.motherMissiles.every(m => m.state === 'done') && 
+                            State.subMissiles.length > 0 && 
+                            State.subMissiles.every(s => !s.active);
+                            
+            if (allDone) {
+                logStatus("All targets engaged. Simulation Complete.");
+                State.isRunning = false;
+                document.getElementById('launch-btn').style.display = 'block';
+            } else {
+                requestAnimationFrame(simLoop);
+            }
+        }
+
+        function updatePhysics(dt) {
+            // Update Mother Missiles
+            State.motherMissiles.forEach((m, idx) => {
+                if (m.state === 'waiting') {
+                    if (State.simTime >= m.delay) {
+                        m.state = 'cruise';
+                        logStatus(`M${idx+1} Launched!`);
+                    }
+                }
+                
+                if (m.state === 'cruise') {
+                    m.x += m.vx * dt;
+                    m.y += m.vy * dt;
+                    
+                    if (State.simTime * 10 % 2 < 1) { // save path occasionally
+                        m.path.push({x: m.x, y: m.y, z: m.z});
+                    }
+                    
+                    // Calculate Distance traveled
+                    const distTraveled = dist2D({x: m.startX, y: m.startY}, m);
+                    
+                    // CNN logic for assigned targets
+                    let allConfirmed = true;
+                    m.assignedTargets.forEach(tIdx => {
+                        const target = State.targets[tIdx];
+                        const distToTarget = dist2D(m, target);
+                        
+                        // Simulate CNN confidence growth
+                        // Base growth inversely proportional to distance, modified by clutter/decoy
+                        let growth = (1 / Math.max(distToTarget, 10)) * 50 * dt;
+                        growth *= State.params.clutterMod;
+                        if (State.params.decoyOn) growth *= 0.7; // slower lock
+                        
+                        target.confidence = Math.min(1.0, target.confidence + growth);
+                        
+                        if (target.confidence < 0.90) allConfirmed = false;
+                    });
+                    
+                    // Trigger burst based on distance or CNN
+                    if (distTraveled >= m.burstDist || (allConfirmed && m.assignedTargets.length > 0)) {
+                        triggerBurst(m, idx);
+                    }
+                }
+            });
+            
+            // Update Sub-missiles (Proportional Navigation approximation)
+            State.subMissiles.forEach(sub => {
+                if (!sub.active) return;
+                
+                const target = sub.target;
+                const distToTarget = dist2D(sub, target);
+                
+                if (distToTarget < 5) { // Impact
+                    sub.active = false;
+                    State.impactRings.push({x: target.x, y: target.y, color: sub.color, time: State.simTime});
+                    return;
+                }
+                
+                // Kinematics: curve towards target
+                const angleToTarget = Math.atan2(target.y - sub.y, target.x - sub.x);
+                const currentAngle = Math.atan2(sub.vy, sub.vx);
+                
+                // Simplified PN: adjust current velocity angle towards target angle
+                const angleDiff = angleToTarget - currentAngle;
+                // N factor determines how aggressively it turns
+                const turnRate = 2.0 * dt; 
+                
+                let newAngle = currentAngle + Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), turnRate);
+                
+                sub.vx = Math.cos(newAngle) * sub.speed;
+                sub.vy = Math.sin(newAngle) * sub.speed;
+                
+                sub.x += sub.vx * dt;
+                sub.y += sub.vy * dt;
+                
+                // Altitude drops to 0 linearly
+                sub.z = Math.max(0, sub.z - (sub.z / distToTarget) * sub.speed * dt);
+                
+                if (State.simTime * 10 % 1 < 0.5) {
+                    sub.path.push({x: sub.x, y: sub.y, z: sub.z});
+                }
+            });
+        }
+
+        function triggerBurst(m, mIdx) {
+            m.state = 'done';
+            m.burstPoint = {x: m.x, y: m.y, z: m.z};
+            logStatus(`M${mIdx+1} Dispersal Triggered at Conf: ${(State.targets[m.assignedTargets[0]].confidence*100).toFixed(0)}%`);
+            
+            // Create sub-missiles
+            const targetsCount = m.assignedTargets.length;
+            
+            m.assignedTargets.forEach((tIdx, i) => {
+                let subsForThisTarget = 6;
+                if (State.mode === 'multi' && State.subMode === 'smart') {
+                    if (targetsCount === 2) subsForThisTarget = 3;
+                    else if (targetsCount === 3) subsForThisTarget = 2;
+                    else if (targetsCount === 4) subsForThisTarget = (i < 2) ? 2 : 1; // 6 total
+                }
+                
+                // Distribute starting angles evenly
+                const angleStep = (Math.PI * 2) / subsForThisTarget;
+                const baseAngle = Math.atan2(State.targets[tIdx].y - m.y, State.targets[tIdx].x - m.x);
+                
+                for(let s=0; s<subsForThisTarget; s++) {
+                    // Spread them out sideways initially relative to target direction
+                    const spreadAngle = baseAngle - (Math.PI/2) + (Math.PI / (subsForThisTarget-1 || 1)) * s;
+                    const sub = createSubMissile(m, tIdx, spreadAngle);
+                    State.subMissiles.push(sub);
+                }
+            });
+        }
+
+        function updateCNNUI() {
+            State.targets.forEach((t, i) => {
+                const conf = t.confidence;
+                const confEl = document.getElementById(`cnn-val-${i}`);
+                const barEl = document.getElementById(`cnn-bar-${i}`);
+                if(confEl && barEl) {
+                    confEl.innerText = (conf * 100).toFixed(1) + "%";
+                    barEl.style.width = (conf * 100) + "%";
+                    if (conf >= 0.90) {
+                        confEl.style.color = '#00ff00';
+                        barEl.style.backgroundColor = '#00ff00';
+                    } else {
+                        confEl.style.color = 'var(--text-main)';
+                        barEl.style.backgroundColor = t.color;
+                    }
+                }
+            });
+        }
+
+        // --- Rendering ---
+        function drawStatic() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawTargets();
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background grid
+            drawGrid();
+            
+            // Draw Targets
+            drawTargets();
+            
+            // Draw Impact Rings (Heatmap)
+            if (State.view === 'top') {
+                State.impactRings.forEach(ring => {
+                    ctx.beginPath();
+                    ctx.arc(ring.x, ring.y, 156, 0, Math.PI * 2); // 312m diameter = 156m radius
+                    ctx.fillStyle = ring.color + '22'; // low opacity fill
+                    ctx.fill();
+                    ctx.strokeStyle = ring.color + '66';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+            }
+
+            // Transform coordinates for Side View
+            ctx.save();
+            if (State.view === 'side') {
+                // Origin at bottom left, X = distance, Y = altitude
+                ctx.translate(50, canvas.height - 50);
+                ctx.scale(1, -1); // flip Y
+            }
+
+            // Draw Mother Paths & Missiles
+            State.motherMissiles.forEach((m, idx) => {
+                if (m.state === 'waiting') return;
+                
+                // Draw path
+                ctx.beginPath();
+                if (State.view === 'top') {
+                    ctx.moveTo(m.startX, m.startY);
+                    m.path.forEach(p => ctx.lineTo(p.x, p.y));
+                    ctx.lineTo(m.x, m.y);
+                } else {
+                    ctx.moveTo(0, m.z); // Start at launch altitude (Z)
+                    m.path.forEach(p => {
+                        const d = dist2D({x: m.startX, y: m.startY}, p);
+                        ctx.lineTo(d, p.z);
+                    });
+                    const d = dist2D({x: m.startX, y: m.startY}, m);
+                    ctx.lineTo(d, m.z);
+                }
+                ctx.strokeStyle = m.color;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Draw Missile Blip
+                if (m.state === 'cruise') {
+                    ctx.beginPath();
+                    if (State.view === 'top') {
+                        ctx.arc(m.x, m.y, 4, 0, Math.PI*2);
+                    } else {
+                        const d = dist2D({x: m.startX, y: m.startY}, m);
+                        ctx.arc(d, m.z, 4, 0, Math.PI*2);
+                    }
+                    ctx.fillStyle = '#fff';
+                    ctx.fill();
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = m.color;
+                    
+                    // Draw Label
+                    ctx.restore(); // Temporarily restore to draw un-flipped text
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '10px monospace';
+                    if (State.view === 'top') {
+                        ctx.fillText(`M${idx+1}`, m.x + 8, m.y - 8);
+                    } else {
+                        const d = dist2D({x: m.startX, y: m.startY}, m);
+                        ctx.fillText(`M${idx+1}`, 50 + d + 8, canvas.height - 50 - m.z - 8);
+                    }
+                    ctx.save(); // Re-apply side view transform
+                    if (State.view === 'side') {
+                        ctx.translate(50, canvas.height - 50);
+                        ctx.scale(1, -1);
+                    }
+                }
+                
+                // Draw Burst Point
+                if (m.burstPoint) {
+                    ctx.beginPath();
+                    if (State.view === 'top') {
+                        ctx.arc(m.burstPoint.x, m.burstPoint.y, 6, 0, Math.PI*2);
+                    } else {
+                        const d = dist2D({x: m.startX, y: m.startY}, m.burstPoint);
+                        ctx.arc(d, m.burstPoint.z, 6, 0, Math.PI*2);
+                    }
+                    ctx.fillStyle = '#ffaa00';
+                    ctx.fill();
+                }
+            });
+
+            // Draw Sub Missiles
+            State.subMissiles.forEach(sub => {
+                // Draw Trail
+                if (sub.path.length > 0) {
+                    ctx.beginPath();
+                    if (State.view === 'top') {
+                        ctx.moveTo(sub.path[0].x, sub.path[0].y);
+                        sub.path.forEach(p => ctx.lineTo(p.x, p.y));
+                        ctx.lineTo(sub.x, sub.y);
+                    } else {
+                        // For side view, calculate distance from mother launch point
+                        // This is an approximation for visualization
+                        const launchX = simWidth/2; 
+                        const launchY = simHeight-50;
+                        const startD = dist2D({x: launchX, y: launchY}, sub.path[0]);
+                        ctx.moveTo(startD, sub.path[0].z);
+                        sub.path.forEach(p => {
+                            const d = dist2D({x: launchX, y: launchY}, p);
+                            ctx.lineTo(d, p.z);
+                        });
+                        const currentD = dist2D({x: launchX, y: launchY}, sub);
+                        ctx.lineTo(currentD, sub.z);
+                    }
+                    ctx.strokeStyle = sub.color;
+                    ctx.lineWidth = 1.5;
+                    ctx.globalAlpha = 0.6;
+                    ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                }
+                
+                if (sub.active) {
+                    ctx.beginPath();
+                    if (State.view === 'top') {
+                        ctx.arc(sub.x, sub.y, 2, 0, Math.PI*2);
+                    } else {
+                        const launchX = simWidth/2; 
+                        const launchY = simHeight-50;
+                        const d = dist2D({x: launchX, y: launchY}, sub);
+                        ctx.arc(d, sub.z, 2, 0, Math.PI*2);
+                    }
+                    ctx.fillStyle = sub.color;
+                    ctx.fill();
+                }
+            });
+
+            ctx.restore();
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = '#1a253a';
+            ctx.lineWidth = 1;
+            
+            if (State.view === 'top') {
+                // Top Down grid
+                const gridSize = 50;
+                for (let x = 0; x <= canvas.width; x += gridSize) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for (let y = 0; y <= canvas.height; y += gridSize) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+                
+                // Draw Launch Point
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(simWidth/2 - 5, simHeight - 50 - 5, 10, 10);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px sans-serif';
+                ctx.fillText("LAUNCH ORIGIN", simWidth/2 + 10, simHeight - 45);
+
+            } else {
+                // Side View grid
+                ctx.save();
+                ctx.translate(50, canvas.height - 50);
+                
+                // Ground line
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(canvas.width - 100, 0); 
+                ctx.strokeStyle = '#fff'; ctx.stroke();
+                
+                // Altitude lines
+                ctx.strokeStyle = '#1a253a';
+                for(let h = 20; h <= 150; h+=20) {
+                    ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(canvas.width-100, -h); ctx.stroke();
+                    ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
+                    ctx.fillText(h + "m", -30, -h + 3);
+                }
+                
+                // Distance markers
+                for(let d = 100; d <= canvas.width - 100; d+=100) {
+                    ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d, 5); ctx.strokeStyle='#fff'; ctx.stroke();
+                    ctx.fillText(d + "m", d - 10, 15);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        function drawTargets() {
+            State.targets.forEach((t, i) => {
+                if (State.view === 'top') {
+                    // Draw outer ring
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 20, 0, Math.PI*2);
+                    ctx.strokeStyle = t.color;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    
+                    // Crosshair
+                    ctx.beginPath();
+                    ctx.moveTo(t.x - 25, t.y); ctx.lineTo(t.x + 25, t.y);
+                    ctx.moveTo(t.x, t.y - 25); ctx.lineTo(t.x, t.y + 25);
+                    ctx.stroke();
+                    
+                    // Center dot
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 3, 0, Math.PI*2);
+                    ctx.fillStyle = t.color;
+                    ctx.fill();
+                    
+                    // Label
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.fillText(`T${i+1}`, t.x + 10, t.y - 10);
+                } else {
+                    // Side view - targets are on the ground
+                    const launchX = simWidth/2; 
+                    const launchY = simHeight-50;
+                    const d = dist2D({x: launchX, y: launchY}, t);
+                    
+                    ctx.save();
+                    ctx.translate(50, canvas.height - 50);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(d, 0);
+                    ctx.lineTo(d, -20);
+                    ctx.strokeStyle = t.color;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = t.color;
+                    ctx.fillRect(d - 5, -20, 10, 5);
+                    
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.fillText(`T${i+1}`, d + 8, -10);
+                    
+                    ctx.restore();
+                }
+            });
+        }
+
+        // Initialize
+        window.onload = () => {
+            resizeCanvas();
+            setMode('single');
+        };
+
+    </script>
+</body>
+</html>
